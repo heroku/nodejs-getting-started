@@ -8,15 +8,21 @@ describe('getting started guide', () => {
 
   beforeEach(async () => {
     app = spawn('node', ['index.js'])
-    app.stdout.on('data', (data) => console.log(data.toString()))
-    // give the server a short time to start up
-    return new Promise(resolve => setTimeout(resolve, 500))
+    await new Promise((resolve, reject) => {
+      app.stdout.on('data', (data) => {
+        console.log(data.toString())
+        if (data.toString().includes('Listening on')) resolve()
+      })
+      app.on('exit', (code) => reject(new Error(`app exited with code ${code} before listening`)))
+    })
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     if (app) {
       app.stdout.removeAllListeners()
+      const exited = new Promise(resolve => app.on('exit', resolve))
       app.kill('SIGTERM')
+      await exited
     }
   })
 
