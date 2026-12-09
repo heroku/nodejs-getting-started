@@ -5,18 +5,25 @@ const PORT = process.env.PORT || 5006
 
 describe('getting started guide', () => {
   let app
+  let appExited
 
   beforeEach(async () => {
     app = spawn('node', ['index.js'])
-    app.stdout.on('data', (data) => console.log(data.toString()))
-    // give the server a short time to start up
-    return new Promise(resolve => setTimeout(resolve, 500))
+    appExited = new Promise(resolve => app.once('exit', resolve))
+    await new Promise((resolve, reject) => {
+      app.stdout.on('data', (data) => {
+        console.log(data.toString())
+        if (data.toString().includes('Listening on')) resolve()
+      })
+      appExited.then((code) => reject(new Error(`app exited with code ${code} before listening`)))
+    })
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     if (app) {
       app.stdout.removeAllListeners()
       app.kill('SIGTERM')
+      await appExited
     }
   })
 
